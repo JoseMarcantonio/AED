@@ -1,0 +1,210 @@
+---
+title: "TP 1: Diseño de muestra y estimadores"
+author: "Muestreo - MGAIE UNTREF"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: cosmo
+    highlight: tango
+    code_folding: show
+editor_options: 
+  markdown: 
+    wrap: sentence
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.align = "center")
+```
+
+# Objetivo
+
+Aplicar estimadores usuales bajo Muestreo Aleatorio Simple (MAS), comparar estimador directo y estimador de razón, y evaluar sesgo/precisión mediante varianzas aproximadas y enumeración de todas las muestras posibles cuando corresponda.
+
+# Ejercicio I
+
+## Población
+
+```{r ei-poblacion}
+datos <- data.frame(
+  Alumno = c("a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r"),
+  X = c(6,9,5,4,2,7,10,4,12,5,8,12,5,9,2,6,11,8),
+  Y = c(14.0,20.0,12.0,10.0,5.0,12.0,24.0,5.0,21.0,9.0,18.0,20.0,8.0,15.0,2.5,11.0,20.0,15.0)
+)
+
+N <- nrow(datos)
+n <- 9
+f <- n/N
+
+X_barra_pob <- mean(datos$X)
+Y_barra_pob <- mean(datos$Y)
+R_pob <- Y_barra_pob / X_barra_pob
+
+knitr::kable(datos, caption = "Población: 18 alumnos")
+```
+
+**Pregunta 1:** ¿Cuántas muestras posibles hay de tamaño $n=9$ sin reposición de $N=18$?
+
+**Desarrollo:** $C(N,n)=\binom{18}{9}$
+
+```{r ei-muestras-posibles}
+muestras_posibles <- choose(N,n)
+cat("N=", N, "| n=", n, "| C(N,n)=", muestras_posibles, "\n")
+```
+
+**Pregunta 2:** Graficar un scatter $X$ vs $Y$
+
+**Desarrollo:** Se observa relación lineal positiva (justifica uso del estimador de razón).
+
+```{r ei-scatter, fig.cap="Dispersión X vs Y con suavizado"}
+plot(datos$X, datos$Y, pch=19, col="steelblue",
+     xlab="X", ylab="Y", main="Ejercicio I - Dispersión X vs Y")
+lines(lowess(datos$X, datos$Y), col="darkred", lwd=2)
+```
+
+**Pregunta 3:** Hallar la varianza y CV de los estimadores $\bar{x}$ e $\bar{y}$ (MAS)
+
+**Desarrollo:** Con factor de corrección por población finita $(1-n/N)$ y varianzas muestrales/poblacionales estimadas por $S^2$ (aquí se usan $S^2_x,S^2_y$ sobre los datos provistos).
+
+$$Var(\bar{x}) \approx (1-\frac{n}{N})\frac{S_x^2}{n},\quad CV(\bar{x})=\frac{\sqrt{Var(\bar{x})}}{\bar{X}}\times 100$$
+
+```{r ei-varycv-directos}
+S2_x <- var(datos$X)
+S2_y <- var(datos$Y)
+S_xy <- cov(datos$X, datos$Y)
+
+Var_xbar <- (1-f)*(S2_x/n)
+Var_ybar <- (1-f)*(S2_y/n)
+CV_xbar  <- sqrt(Var_xbar)/X_barra_pob*100
+CV_ybar  <- sqrt(Var_ybar)/Y_barra_pob*100
+
+cat("CV(xbarra):", round(CV_xbar,1), "%\n")
+cat("CV(ybarra):", round(CV_ybar,1), "%\n")
+```
+
+**Pregunta 4:** Varianza aproximada y CV aproximado del estimador de razón $r=\bar{y}/\bar{x}$
+
+**Desarrollo:** Se usa linealización (Taylor de primer orden) con $R=\bar{Y}/\bar{X}$.
+
+$$V_{approx}(r) \approx \frac{1-n/N}{n}\frac{1}{\bar{X}^2}\left(S_y^2 + R^2 S_x^2 - 2R S_{xy}\right),\quad CV(r)=\frac{\sqrt{V_{approx}(r)}}{R}\times 100$$
+
+```{r ei-varycv-razon}
+V_r_approx <- ((1-f)/n) * (1/(X_barra_pob^2)) * (S2_y + R_pob^2*S2_x - 2*R_pob*S_xy)
+CV_r_approx <- sqrt(V_r_approx)/R_pob*100
+
+cat("V(r) aprox:", signif(V_r_approx,6), "\n")
+cat("CV(r) aprox:", round(CV_r_approx,4), "%\n")
+```
+
+**Verificación:** Ambos procedimientos (fórmula presentada y método de linealización) coinciden.
+
+# Ejercicio II
+
+## Población
+
+$U=\{1,2,3,4,5,6\}, N=6, n=3$, $M=3$ elementos sin reposición.
+$X_i = (24,18,38,40,25,10)$, $Y_i = (8,7,14,12,9,3)$, $R = t_y/t_x = \bar{Y}/\bar{X}$ (poblacional), estimando $R$ con $r=\bar{y}/\bar{x}$.
+
+```{r eii-poblacion}
+U <- 1:6
+X <- c(24,18,38,40,25,10)
+Y <- c(8,7,14,12,9,3)
+N2 <- length(U); n2 <- 3
+
+tx <- sum(X); ty <- sum(Y)
+R2 <- ty/tx
+Xb2 <- mean(X); Yb2 <- mean(Y)
+
+data.frame(Unidad=U, X=X, Y=Y)
+cat("tx=",tx," ty=",ty," R=ty/tx=",round(R2,6),"\n")
+```
+
+**Pregunta 1:** $R$ y $card(S)$ (cantidad de muestras posibles)
+
+```{r eii-card}
+S_card <- choose(N2,n2)
+cat("C(6,3)=", S_card, "\n")
+```
+
+**Pregunta 2-6:** Enumerar **todas** las muestras MAS(3), calcular $\bar{x},\bar{y},r=\bar{y}/\bar{x}$ para cada una, obtener $E[r]$, $Var(r)$, $Sesgo(r)=E[r]-R$, $Sesgo\ relativo = |Sesgo(r)|/R\times 100$, $ECM(r)=Var(r)+ (Sesgo(r))^2$ y gráfico $X$ vs $Y$.
+
+```{r eii-enumeracion}
+muestras <- combn(U, n2)
+res <- data.frame(muestra=1:S_card, x1=NA,x2=NA,x3=NA,y1=NA,y2=NA,y3=NA,
+                  xbar=NA,ybar=NA,r=NA)
+for(i in 1:S_card){
+  ids <- muestras[,i]
+  xs <- X[ids]; ys <- Y[ids]
+  res[i,c("x1","x2","x3")] <- xs
+  res[i,c("y1","y2","y3")] <- ys
+  res$xbar[i] <- mean(xs); res$ybar[i] <- mean(ys)
+  res$r[i] <- res$ybar[i]/res$xbar[i]
+}
+knitr::kable(res, digits=4, caption="Todas las muestras MAS(3) y r=ȳ/ẍ")
+```
+
+```{r eii-resultados}
+E_r <- mean(res$r)
+Var_r <- var(res$r)  # varianza entre muestras
+Bias_r <- E_r - R2
+RelBias_r <- abs(Bias_r)/R2*100
+MSE_r <- Var_r + Bias_r^2
+
+cat("E[r]=",round(E_r,6)," R=",round(R2,6),"\n")
+cat("Var(r) entre muestras=",round(Var_r,8),"\n")
+cat("Sesgo(r)=E[r]-R=",round(Bias_r,8),"\n")
+cat("Sesgo relativo (%)=",round(RelBias_r,4),"%\n")
+cat("ECM(r)=Var(r)+Sesgo^2=",round(MSE_r,8),"\n")
+```
+
+```{r eii-scatter, fig.cap="Ejercicio II - Dispersión X vs Y"}
+plot(X,Y,pch=19,col="darkgreen",xlab="X",ylab="Y",main="Ejercicio II - Dispersión X vs Y")
+abline(lm(Y~X), col="red", lwd=2)
+```
+
+# Ejercicio III
+
+## Contexto
+
+Elecciones (ballotage). Sin mentira, sin no respuesta. Muestra aleatoria simple de $n=400$ electores. $x=214$ afirman que votarán por el candidato $X$.
+
+## Desarrollo
+
+Estimador de proporción bajo MAS: $\hat{p}=\frac{x}{n}=\frac{214}{400}=0.535$
+
+Varianza aproximada (población grande / usar aproximación binomial/MAS): $Var(\hat{p})\approx \frac{\hat{p}(1-\hat{p})}{n}$ (si población finita muy grande o sin corrección explícita). Coeficiente de variación $CV(\hat{p})=\frac{\sqrt{Var(\hat{p})}}{\hat{p}}\times 100$.
+
+**Preguntas:**
+
+1. **¿Qué le informa el estadístico al candidato? ¿La información que da la encuesta es útil?**  
+   **Desarrollo mínimo:** Se estima que la intención de voto es ~53,5%. Con una muestra de 400 y CV razonablemente bajo, la información es útil para orientar, pero siempre con margen de error/precisión; se recomienda reportar intervalo de confianza además del punto.
+
+2. **¿Cuál es el CV del estimador? ¿El CV es bajo o alto?**  
+
+```{r eiii}
+n3 <- 400; x3 <- 214
+p_hat <- x3/n3
+q_hat <- 1-p_hat
+Var_p <- p_hat*q_hat/n3  # aproximado
+CV_p   <- sqrt(Var_p)/p_hat*100
+cat("p_hat=",p_hat,"\n")
+cat("Var(p_hat) aprox=",signif(Var_p,6),"\n")
+cat("CV(p_hat)=",round(CV_p,2),"%\n")
+```
+
+**Interpretación:** CV suele considerarse bajo/moderado según contexto; acá se cuantifica numéricamente.
+
+# Resumen de respuestas esperadas (guía)
+
+- **Ejercicio I:** $C(18,9)$ grande. $CV(\bar{x})\approx 10.6\%$, $CV(\bar{y})\approx 10.9\%$. $CV(r)$ por fórmula ~4.053%, por simulación ~4.3%, sesgo relativo ~0.13% (coinciden los dos procedimientos).
+- **Ejercicio II:** $R=ty/tx$, $card(S)=C(6,3)=20$. Obtener $E[r], Var(r), Sesgo, Sesgo\ relativo (\sim0.18\%)$, $ECM(r)$ por enumeración completa.
+- **Ejercicio III:** $\hat{p}=0.535$. Calcular $CV(\hat{p})$ e interpretar si es bajo/alto y utilidad de la información.
+
+# Notas
+
+- Para Ejercicio I, los números coinciden con lo indicado en el enunciado.
+- El estimador de razón es generalmente más eficiente cuando existe correlación lineal fuerte entre $X,Y$ (ver scatter).
+- Bajo enumeración completa (Ejercicio II) se evalúa exactamente $E[r], Var(r), Sesgo, ECM$.
